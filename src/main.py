@@ -15,6 +15,20 @@ intents.message_content  = True
 
 bot = discord.Bot(intents=intents)
 
+# Users fetched for DMs, kept so each proxied message doesn't cost an API call
+_dm_users: dict[int, discord.User] = {}
+
+
+async def get_dm_user(user_id: int) -> discord.User | None:
+    if not user_id:  # claim 0: unclaimed
+        return None
+    if user_id not in _dm_users:
+        user = await bot.get_or_fetch_user(user_id)
+        if user is None:
+            return None
+        _dm_users[user_id] = user
+    return _dm_users[user_id]
+
 @bot.event
 async def on_ready() -> None:
     print(f'\nSuccessfully logged into Discord as "{bot.user}"\n')
@@ -188,14 +202,21 @@ async def on_message(message: discord.Message) -> None:
             data['muffle'] != {} or
             data['alt_muffle'] != {} or
             data['sprinkle'] != {}) and tfed_content != message.content:
-            # Send the original message to transformed_by if claim is None, otherwise to claim
-            transformed_by = bot.get_user(int(data['transformed_by'] if data['claim'] is None else data['claim']))
+            # Send the original message to transformed_by if claim is None, otherwise to claim.
+            # Fetched, not looked up in the cache: without the members intent py-cord caches no users,
+            # so bot.get_user() always returned None and the DM was silently skipped.
+            recipient_id = int(data['transformed_by'] if data['claim'] is None else data['claim'])
+            transformed_by = await get_dm_user(recipient_id)
 
             # Check if the message is from the user who transformed this user
-            if transformed_by not in [None, message.author]:
-                # DM the user who transformed this user the original message they sent
-                await transformed_by.send(
-                    f"**{message.author.mention}** said in #**{channel.name}**:\n```{message.content}```")
+            if transformed_by is not None and transformed_by.id != message.author.id:
+                # DM the user who transformed this user the original message they sent.
+                # A closed DM mustn't stop the repost, or the wearer's words stay up under their own name.
+                try:
+                    await transformed_by.send(
+                        f"**{message.author.mention}** said in #**{channel.name}**:\n```{message.content}```")
+                except discord.HTTPException as e:
+                    print(f"Couldn't DM {recipient_id} the original message: {e}")
 
     if len(content) > 2000:
         await message.author.send("Sorry, but your final message is too long to be sent!")
@@ -286,9 +307,9 @@ async def on_reaction_add(reaction: discord.Reaction, user: discord.User) -> Non
     transformed_data = utils.load_transformed(reaction.message.guild)
     if str(reaction.emoji) == "🔒":
         if data_claim not in ["", 0]:
-            await user.send(f"\"{reaction.message.author.name}\" is already claimed by {bot.get_user(data_claim).mention}!")
+            await user.send(f"\"{reaction.message.author.name}\" is already claimed by <@{data_claim}>!")
             return
-        utils.write_tf(bot.get_user(tfee), reaction.message.guild, claim_user=user.id)
+        utils.write_tf(tfee, reaction.message.guild, claim_user=user.id)
         await user.send(f"Successfully claimed \"{reaction.message.author.name}\" for yourself!")
         await reaction.message.channel.send(f"{user.mention} has claimed \"{reaction.message.author.name}\"!")
 
@@ -308,7 +329,7 @@ async def on_reaction_add(reaction: discord.Reaction, user: discord.User) -> Non
         if data_claim != user.name:
             await user.send(f"\"{reaction.message.author.name}\" is claimed by {data_claim}! You can't unclaim them!")
             return
-        utils.write_tf(bot.get_user(tfee), reaction.message.guild, claim_user=0, eternal=False)
+        utils.write_tf(tfee, reaction.message.guild, claim_user=0, eternal=False)
         await user.send(f"Successfully unclaimed \"{reaction.message.author.name}\"!")
         await reaction.message.channel.send(f"{user.mention} has unclaimed \"{reaction.message.author.name}\"!")
 
@@ -328,12 +349,12 @@ async def on_reaction_add(reaction: discord.Reaction, user: discord.User) -> Non
                                 f"You can't free them!")
                 return
             # Clear the eternal transformation
-            utils.write_tf(bot.get_user(tfee), reaction.message.guild, eternal=False)
+            utils.write_tf(tfee, reaction.message.guild, eternal=False)
             await user.send(f"Successfully un-eternally transformed \"{reaction.message.author.name}\"!")
             await reaction.message.channel.send(f"{user.mention} has un-eternally transformed"
                                                 f"\"{reaction.message.author.name}\"!")
             return
-        utils.write_tf(bot.get_user(tfee), reaction.message.guild, eternal=True, claim_user=user.id)
+        utils.write_tf(tfee, reaction.message.guild, eternal=True, claim_user=user.id)
         await user.send(f"Successfully eternally transformed \"{reaction.message.author.name}\"!")
         await reaction.message.channel.send(f"{user.mention} has eternally transformed"
                                             f"\"{reaction.message.author.name}\"!")

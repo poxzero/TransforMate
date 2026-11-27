@@ -89,7 +89,7 @@ class Admin(commands.Cog):
     async def list_blocked_users(self,
                                  ctx: discord.ApplicationContext) -> None:
         data = utils.load_transformed(ctx.guild)
-        blocked_users = [ctx.guild.get_member(int(user)).mention for user in data['blocked_users']]
+        blocked_users = [f"<@{int(user)}>" for user in data['blocked_users']]
 
         embed = utils.get_embed_base(title="Blocked Users",
                                      desc="\n".join(blocked_users) if blocked_users else "No blocked users",

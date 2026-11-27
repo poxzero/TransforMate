@@ -4,6 +4,14 @@
 # TransforMate
 > A bot to Transform your Mates
 
+> **This is a modified fork** of [PiShock-Inc/TransforMate](https://github.com/PiShock-Inc/TransforMate) (forked at `ffb9ae5`, 2026-07-12), run for one server. Changes, 2026-11-27:
+> - The claimer's DM of a muffled or replaced message now arrives. Without the members intent py-cord caches no users, so `bot.get_user()` always returned `None` and the DM was skipped; the bot now fetches the user. A closed DM no longer stops the repost.
+> - The same lookup is gone from the 🔒/🔓/🔐 reactions (which passed `None` to `write_tf`) and from claimer mentions in error replies (`guild.get_member()`, also `None`).
+> - Starts without a `.env` file (environment variables alone, as on Railway), creates `CACHE_PATH/people` itself, and requires `MAX_REGEN_USERS`.
+> - A working `Dockerfile` (Python 3.11).
+>
+> Licensed under the AGPL-3.0 like the original; this repository is the source of the running bot.
+
 ## Who's this bot for?
 Ever felt like Tupperbox and PluralKit weren't enough for your RPs? Ever felt
 like you needed to spice them up, transforming your friends and family? Well,

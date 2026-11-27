@@ -10,11 +10,11 @@ def parse_list(string: str | None) -> list[int]:
     return [int(output[i].strip()) for i in range(len(output))]
 
 
-# Get settings from .env file
-if not load_dotenv():
-    raise Exception("Either your .env file is empty, or you don't even have a .env file! Aborting")
+# Get settings from a .env file if there is one; otherwise from the environment (as on Railway).
+# The required-variable check below catches anything missing.
+load_dotenv()
 
-required_variables = ["BOT_TOKEN", "WEBHOOK_NAME", "BLOCKED_USERS", "USER_REPORTS_CHANNEL_ID", "CACHE_PATH"]
+required_variables = ["BOT_TOKEN", "WEBHOOK_NAME", "BLOCKED_USERS", "USER_REPORTS_CHANNEL_ID", "CACHE_PATH", "MAX_REGEN_USERS"]
 for var in required_variables:
     if os.getenv(var) is None:
         raise Exception(f"{var} hasn't been provided! Check your .env! Aborting")
@@ -28,3 +28,7 @@ BLOCKED_USERS: list[int] = parse_list(os.getenv("BLOCKED_USERS"))  # Users that 
 USER_REPORTS_CHANNEL_ID: int = int(os.getenv("USER_REPORTS_CHANNEL_ID"))  # Channel to use for the /report command
 CACHE_PATH: str = os.getenv("CACHE_PATH")  # What's the path to the cache folder? (In relationship to the utils.py file)
 MAX_REGEN_USERS: int = int(os.getenv("MAX_REGEN_USERS")) # Maximum number of users in a server allowed for /regen_server_tfs
+
+# The bot writes TF data here but never made the folders, and write_file swallows the error,
+# so on a fresh volume nothing would save.
+os.makedirs(f"{CACHE_PATH}/people", exist_ok=True)

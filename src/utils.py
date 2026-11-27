@@ -602,7 +602,7 @@ async def extract_tf_data(ctx: discord.ApplicationContext,
     data = load_tf(user, ctx.guild)
     if not get_command and data['claim'] != 0 and data['claim'] != ctx.author.id:
         await ctx.respond(f"You can't do that! {user.mention} is owned by"
-                          f"{ctx.guild.get_member(data['claim']).mention}, and not by you!")
+                          f"<@{data['claim']}>, and not by you!")
         return False, None, None
     return True, data, user
 

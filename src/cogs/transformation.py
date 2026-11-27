@@ -132,7 +132,7 @@ class Transformation(commands.Cog):
             if data['claim'] != 0 and int(data['claim']) != ctx.author.id and data['eternal']:
                 if ctx.author.name != user.name:
                     await ctx.respond(f"You can't do that! {user.mention} is eternally transformed by "
-                                      f"{ctx.guild.get_member(int(data['claim'])).mention}!")
+                                      f"<@{int(data['claim'])}>!")
                     return
                 await ctx.respond("Your master can't allow you to transform, at least for now...")
                 return
@@ -228,7 +228,7 @@ class Transformation(commands.Cog):
         if data['eternal'] and int(data['claim']) != ctx.author.id:
             if ctx.author.name != user.name:
                 await ctx.respond(f"You can't do that! {user.mention} is eternally transformed by "
-                                  f"{ctx.guild.get_member(int(data['claim'])).mention}!")
+                                  f"<@{int(data['claim'])}>!")
                 return
             await ctx.respond("Your master won't allow you to turn back, at least for now...")
             return
@@ -264,7 +264,7 @@ class Transformation(commands.Cog):
                 await ctx.respond(f"You can't do that! You already claimed {user.mention}!")
                 return
             await ctx.respond(f"You can't do that! {user.mention} has been claimed already by "
-                              f"{ctx.guild.get_member(int(data['claim'])).mention}!")
+                              f"<@{int(data['claim'])}>!")
             return
         utils.write_tf(user, ctx.guild, claim_user=ctx.author.id)
         await ctx.respond(f"You have successfully claimed {user.mention} for yourself! Hope you enjoy!")
@@ -292,7 +292,7 @@ class Transformation(commands.Cog):
             return
         if int(data['claim']) != ctx.author.id:
             await ctx.respond(f"You can't do that! {user.mention} is claimed by "
-                              f"{ctx.guild.get_member(int(data['claim'])).mention}, not you!")
+                              f"<@{int(data['claim'])}>, not you!")
             return
         utils.write_tf(user, ctx.guild, channel, claim_user=0, eternal=False)
         await ctx.respond(f"You have successfully unclaimed {user.mention}! They are now free from your grasp!")
@@ -446,7 +446,7 @@ class Transformation(commands.Cog):
             if data['claim'] != 0 and int(data['claim']) != ctx.author.id and data['eternal']:
                 if ctx.author.name != user.name:
                     await ctx.respond(f"You can't do that! {user.mention} is eternally transformed by "
-                                      f"{ctx.guild.get_member(int(data['claim'])).mention}!")
+                                      f"<@{int(data['claim'])}>!")
                     return
                 await ctx.respond("Your master can't allow you to transform, at least for now...")
                 return
