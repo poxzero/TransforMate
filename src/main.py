@@ -224,15 +224,14 @@ async def on_message(message: discord.Message) -> None:
 
     # The message needs to either have content or attachments (or both) to be sent,
     # so we don't need to worry about sending empty messages and triggering 400 errors
-    sent = await webhook.send(content,
-                              username=name,
-                              avatar_url=image_url,
-                              files=[await attachment.to_file() for attachment in message.attachments],
-                              thread=message.channel if is_thread else discord.utils.MISSING,
-                              wait=True)
-    # Which avatar Discord attached: None means it didn't take avatar_url and fell back to the default
-    print(f"[proxy] {name!r} avatar_url={image_url} -> discord avatar="
-          f"{sent.author.avatar.url if sent.author.avatar else None}")
+    # Logged so a wrong avatar can be traced to the link the TF holds. (Discord's response reports
+    # no avatar for webhook posts even when one shows, so it isn't checked here.)
+    print(f"[proxy] {name!r} avatar_url={image_url}")
+    await webhook.send(content,
+                       username=name,
+                       avatar_url=image_url,
+                       files=[await attachment.to_file() for attachment in message.attachments],
+                       thread=message.channel if is_thread else discord.utils.MISSING)
     await message.delete()
 
 
