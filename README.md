@@ -9,6 +9,9 @@
 > - The same lookup is gone from the 🔒/🔓/🔐 reactions (which passed `None` to `write_tf`) and from claimer mentions in error replies (`guild.get_member()`, also `None`).
 > - Starts without a `.env` file (environment variables alone, as on Railway), creates `CACHE_PATH/people` itself, and requires `MAX_REGEN_USERS`.
 > - A working `Dockerfile` (Python 3.11).
+> - At most one prefix and one suffix per message (`pick_one` in `src/utils.py`): an entry's chance is the share of messages that get it, so the chances add up, scaled down if they pass 100. Upstream rolled each entry on its own, so several could stack.
+> - A sprinkle lands on one side of a word, before or after at random; upstream put it before and, half the time, after as well. Several per message still happen.
+> - Each proxied post logs the avatar link it used.
 >
 > Licensed under the AGPL-3.0 like the original; this repository is the source of the running bot.
 

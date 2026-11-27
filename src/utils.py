@@ -470,6 +470,29 @@ def remove_server_from_transformed(guild: discord.Guild | int) -> None:
 
 # TEXT UTILS
 # Apply all necessary modifications to the message, based on the user's transformation data
+def pick_one(chances: dict) -> str | None:
+    """
+    Picks at most one entry from a dict of {entry: chance}, for prefixes and suffixes.
+
+    Each entry's chance is the percentage of messages that get that entry, so the chances added up are the
+    percentage of messages that get one at all. If they add up to more than 100, they're scaled down to share
+    100%, and every message gets one.
+
+    :param chances: A dictionary of entries and their chances, in percent.
+
+    :return: The entry picked, or None if no entry was picked.
+    """
+    total = sum(float(chance) for chance in chances.values())
+    if total <= 0:
+        return None
+    roll = random.random() * max(100.0, total)
+    for entry, chance in chances.items():
+        roll -= float(chance)
+        if roll < 0:
+            return entry
+    return None
+
+
 def transform_text(data: dict, original: str) -> str:
     """
     Transforms a message based on the provided transformation data.
@@ -508,7 +531,8 @@ def transform_text(data: dict, original: str) -> str:
                     words[i] = muffle
 
     # Sprinkle will add the sprinkled word to the message between words by random chance
-    # for each word, if the chance is met, add a sprinkled word before it
+    # for each word, if the chance is met, add a sprinkled word on one side of it (before or after,
+    # at random; upstream put it before, and half the time after as well). A message can get several.
     if data['sprinkle'] != {}:
         sprinkles = list(data['sprinkle'].keys())
         for i in range(len(words)):
@@ -517,7 +541,8 @@ def transform_text(data: dict, original: str) -> str:
                 if random.random() * 100 <= float(data['sprinkle'][sprinkle]):
                     if random.random() < 0.5:
                         words[i] = f"{words[i]} {sprinkle}"
-                    words[i] = f"{sprinkle} {words[i]}"
+                    else:
+                        words[i] = f"{sprinkle} {words[i]}"
 
     if data['stutter'] > 0:
         for i in range(len(words)):
@@ -529,19 +554,15 @@ def transform_text(data: dict, original: str) -> str:
 
     # Moving these below, so text changes are applied before the prefix and suffix so they aren't affected
     # by censors or such
-    if data['prefix'] != {}:
-        prefixes = list(data['prefix'].keys())
-        random.shuffle(prefixes)
-        for prefix in prefixes:
-            if random.random() * 100 <= float(data['prefix'][prefix]):
-                words[0] = prefix + words[0]
+    # At most one prefix and one suffix per message (upstream rolled each entry on its own, so several
+    # could stack). An entry's chance is the share of messages that get it; see pick_one().
+    prefix = pick_one(data['prefix'])
+    if prefix is not None:
+        words[0] = prefix + words[0]
 
-    if data['suffix'] != {}:
-        suffixes = list(data['suffix'].keys())
-        random.shuffle(suffixes)
-        for suffix in suffixes:
-            if random.random() * 100 <= float(data['suffix'][suffix]):
-                words[-1] += suffix
+    suffix = pick_one(data['suffix'])
+    if suffix is not None:
+        words[-1] += suffix
 
     if data['censor'] != {}:
         for pattern in data['censor']:
